@@ -4,7 +4,7 @@ import java.util.List;
 
 import org.springframework.stereotype.Service;
 
-import com.oeuficient.couvoir_oeuficient.dto.LotDTO;
+import com.oeuficient.couvoir_oeuficient.dto.request.LotRequest;
 import com.oeuficient.couvoir_oeuficient.entity.Espece;
 import com.oeuficient.couvoir_oeuficient.entity.Lot;
 import com.oeuficient.couvoir_oeuficient.repository.EspeceRepository;
@@ -22,7 +22,7 @@ public class LotService {
         this.especeRepository = especeRepository;
     }
 
-    public Lot creerLot(LotDTO dto){
+    public Lot creerLot(LotRequest dto){
         if(lotRepository.existsByNumLot(dto.getNumLot())){
             throw new RuntimeException("Ce Lot existe déjà");
         }

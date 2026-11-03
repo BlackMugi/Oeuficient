@@ -1,4 +1,4 @@
-package com.oeuficient.couvoir_oeuficient.dto;
+package com.oeuficient.couvoir_oeuficient.dto.request;
 
 import java.time.LocalDate;
 
@@ -9,7 +9,7 @@ import lombok.Setter;
 
 @Getter
 @Setter
-public class AnnonceDTO {
+public class AnnonceRequest {
 
     @NotBlank(message = "Le type est obligatoire")
     private String type;

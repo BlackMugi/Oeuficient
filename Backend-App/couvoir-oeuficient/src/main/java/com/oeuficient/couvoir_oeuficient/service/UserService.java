@@ -4,8 +4,8 @@ package com.oeuficient.couvoir_oeuficient.service;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
-import com.oeuficient.couvoir_oeuficient.dto.UserDTO;
 import com.oeuficient.couvoir_oeuficient.entity.User;
+import com.oeuficient.couvoir_oeuficient.dto.request.UserRequest;
 import com.oeuficient.couvoir_oeuficient.entity.Role;
 import com.oeuficient.couvoir_oeuficient.entity.Section;
 import com.oeuficient.couvoir_oeuficient.repository.UserRepository;
@@ -32,7 +32,7 @@ public class UserService {
         this.passwordEncoder = passwordEncoder;
     }
 
-    public User creerUser(UserDTO dto) {
+    public User creerUser(UserRequest dto) {
         if (userRepository.existsByEmail(dto.getEmail())) {
             throw new RuntimeException("Cet email est déjà utilisé");
         }

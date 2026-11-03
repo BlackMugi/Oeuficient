@@ -3,7 +3,7 @@ package com.oeuficient.couvoir_oeuficient.controller;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import com.oeuficient.couvoir_oeuficient.dto.SectionDTO;
+import com.oeuficient.couvoir_oeuficient.dto.request.SectionRequest;
 import com.oeuficient.couvoir_oeuficient.entity.Section;
 import com.oeuficient.couvoir_oeuficient.service.SectionService;
 
@@ -29,7 +29,7 @@ public class SectionController {
     }
 
     @PostMapping
-    public Section creerSection(@Valid @RequestBody SectionDTO dto) {
+    public Section creerSection(@Valid @RequestBody SectionRequest dto) {
         
         return sectionService.creerSection(dto);
     }

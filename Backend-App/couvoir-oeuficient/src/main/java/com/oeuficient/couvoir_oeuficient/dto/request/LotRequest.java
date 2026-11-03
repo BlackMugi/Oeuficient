@@ -1,4 +1,4 @@
-package com.oeuficient.couvoir_oeuficient.dto;
+package com.oeuficient.couvoir_oeuficient.dto.request;
 
 import java.time.LocalDate;
 
@@ -11,7 +11,7 @@ import lombok.Setter;
 
 @Getter
 @Setter
-public class LotDTO {
+public class LotRequest {
     @NotNull(message = "Le numéro de lot est obligatoire")
     private Integer numLot;
 

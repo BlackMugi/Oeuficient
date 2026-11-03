@@ -3,7 +3,7 @@ package com.oeuficient.couvoir_oeuficient.controller;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import com.oeuficient.couvoir_oeuficient.dto.EspeceDTO;
+import com.oeuficient.couvoir_oeuficient.dto.request.EspeceRequest;
 import com.oeuficient.couvoir_oeuficient.entity.Espece;
 import com.oeuficient.couvoir_oeuficient.service.EspeceService;
 
@@ -28,7 +28,7 @@ public class EspeceController {
     }
 
     @PostMapping
-    public  Espece creerEspece (@Valid @RequestBody EspeceDTO dto) {  
+    public  Espece creerEspece (@Valid @RequestBody EspeceRequest dto) {  
         return especeService.creerEspece(dto);
     }
 

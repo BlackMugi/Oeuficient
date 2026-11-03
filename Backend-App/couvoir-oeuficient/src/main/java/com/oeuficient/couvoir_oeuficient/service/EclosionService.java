@@ -2,7 +2,7 @@ package com.oeuficient.couvoir_oeuficient.service;
 
 import org.springframework.stereotype.Service;
 
-import com.oeuficient.couvoir_oeuficient.dto.EclosionDTO;
+import com.oeuficient.couvoir_oeuficient.dto.request.EclosionRequest;
 import com.oeuficient.couvoir_oeuficient.entity.Eclosion;
 import com.oeuficient.couvoir_oeuficient.entity.Lot;
 import com.oeuficient.couvoir_oeuficient.entity.Eclosoir;
@@ -34,7 +34,7 @@ public class EclosionService {
         this.incubationRepository = incubationRepository;
     }
 
-    public Eclosion creerEclosion(EclosionDTO dto) {
+    public Eclosion creerEclosion(EclosionRequest dto) {
 
         Lot lot = lotRepository.findById(dto.getLotId())
                 .orElseThrow(() -> new RuntimeException("Lot non trouvé"));

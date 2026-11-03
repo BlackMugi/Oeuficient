@@ -1,4 +1,4 @@
-package com.oeuficient.couvoir_oeuficient.dto;
+package com.oeuficient.couvoir_oeuficient.dto.request;
 
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
@@ -8,7 +8,7 @@ import lombok.Setter;
 
 @Getter
 @Setter
-public class UserDTO {
+public class UserRequest {
     @NotBlank(message = "Le nom est obligatoire") //oblige l'utilisateur à remplire les champs
     private String nom;
 

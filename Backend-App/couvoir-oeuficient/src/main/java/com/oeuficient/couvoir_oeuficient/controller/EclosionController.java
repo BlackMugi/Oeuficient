@@ -2,7 +2,7 @@ package com.oeuficient.couvoir_oeuficient.controller;
 
 import org.springframework.web.bind.annotation.*;
 
-import com.oeuficient.couvoir_oeuficient.dto.EclosionDTO;
+import com.oeuficient.couvoir_oeuficient.dto.request.EclosionRequest;
 import com.oeuficient.couvoir_oeuficient.entity.Eclosion;
 import com.oeuficient.couvoir_oeuficient.service.EclosionService;
 
@@ -20,7 +20,7 @@ public class EclosionController {
     }
 
     @PostMapping
-    public Eclosion creerEclosion(@Valid @RequestBody EclosionDTO dto) {
+    public Eclosion creerEclosion(@Valid @RequestBody EclosionRequest dto) {
         return eclosionService.creerEclosion(dto);
     }
 

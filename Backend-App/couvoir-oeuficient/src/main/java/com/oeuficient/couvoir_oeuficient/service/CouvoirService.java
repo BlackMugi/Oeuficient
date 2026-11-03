@@ -2,7 +2,7 @@ package com.oeuficient.couvoir_oeuficient.service;
 
 import org.springframework.stereotype.Service;
 
-import com.oeuficient.couvoir_oeuficient.dto.CouvoirDTO;
+import com.oeuficient.couvoir_oeuficient.dto.request.CouvoirRequest;
 import com.oeuficient.couvoir_oeuficient.entity.Couvoir;
 import com.oeuficient.couvoir_oeuficient.entity.Section;
 import com.oeuficient.couvoir_oeuficient.repository.CouvoirRepository;
@@ -22,7 +22,7 @@ public class CouvoirService {
         this.sectionRepository = sectionRepository;
     }
 
-    public Couvoir creerCouvoir(CouvoirDTO dto) {
+    public Couvoir creerCouvoir(CouvoirRequest dto) {
 
         if (couvoirRepository.existsByNomCouvoir(dto.getNomCouvoir())) {
             throw new RuntimeException("Ce couvoir existe déjà");

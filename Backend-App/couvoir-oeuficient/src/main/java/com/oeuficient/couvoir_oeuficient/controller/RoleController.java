@@ -3,7 +3,7 @@ package com.oeuficient.couvoir_oeuficient.controller;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import com.oeuficient.couvoir_oeuficient.dto.RoleDTO;
+import com.oeuficient.couvoir_oeuficient.dto.request.RoleRequest;
 import com.oeuficient.couvoir_oeuficient.entity.Role;
 import com.oeuficient.couvoir_oeuficient.service.RoleService;
 
@@ -29,7 +29,7 @@ public class RoleController {
     }
 
     @PostMapping
-    public Role creerRole(@Valid @RequestBody RoleDTO dto) {
+    public Role creerRole(@Valid @RequestBody RoleRequest dto) {
         return roleService.creerRole(dto);
     }
     

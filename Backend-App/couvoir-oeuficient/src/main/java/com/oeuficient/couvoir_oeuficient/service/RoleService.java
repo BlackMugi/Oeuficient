@@ -3,7 +3,8 @@ package com.oeuficient.couvoir_oeuficient.service;
 import java.util.List;
 
 import org.springframework.stereotype.Service;
-import com.oeuficient.couvoir_oeuficient.dto.RoleDTO;
+
+import com.oeuficient.couvoir_oeuficient.dto.request.RoleRequest;
 import com.oeuficient.couvoir_oeuficient.entity.Role;
 import com.oeuficient.couvoir_oeuficient.repository.RoleRepository;
 
@@ -15,7 +16,7 @@ public class RoleService {
         this.roleRepository = roleRepository;
     }
 
-    public Role creerRole(RoleDTO dto){
+    public Role creerRole(RoleRequest dto){
 
         //On verifie si nom est unique
         if(roleRepository.existsByNomRole(dto.getNomRole())){

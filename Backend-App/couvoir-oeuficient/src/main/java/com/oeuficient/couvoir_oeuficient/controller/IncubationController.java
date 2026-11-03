@@ -2,7 +2,7 @@ package com.oeuficient.couvoir_oeuficient.controller;
 
 import org.springframework.web.bind.annotation.*;
 
-import com.oeuficient.couvoir_oeuficient.dto.IncubationDTO;
+import com.oeuficient.couvoir_oeuficient.dto.request.IncubationRequest;
 import com.oeuficient.couvoir_oeuficient.entity.Incubation;
 import com.oeuficient.couvoir_oeuficient.service.IncubationService;
 
@@ -20,7 +20,7 @@ public class IncubationController {
     }
 
     @PostMapping
-    public Incubation creerIncubation(@Valid @RequestBody IncubationDTO dto) {
+    public Incubation creerIncubation(@Valid @RequestBody IncubationRequest dto) {
         return incubationService.creerIncubation(dto);
     }
 

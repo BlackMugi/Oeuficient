@@ -2,7 +2,7 @@ package com.oeuficient.couvoir_oeuficient.service;
 
 import org.springframework.stereotype.Service;
 
-import com.oeuficient.couvoir_oeuficient.dto.AnnonceDTO;
+import com.oeuficient.couvoir_oeuficient.dto.request.AnnonceRequest;
 import com.oeuficient.couvoir_oeuficient.entity.Annonce;
 import com.oeuficient.couvoir_oeuficient.entity.User;
 import com.oeuficient.couvoir_oeuficient.repository.AnnonceRepository;
@@ -22,7 +22,7 @@ public class AnnonceService {
         this.userRepository = userRepository;
     }
 
-    public Annonce creerAnnonce(AnnonceDTO dto) {
+    public Annonce creerAnnonce(AnnonceRequest dto) {
 
         User user = userRepository.findById(dto.getUserId())
                 .orElseThrow(() -> new RuntimeException("Utilisateur non trouvé"));

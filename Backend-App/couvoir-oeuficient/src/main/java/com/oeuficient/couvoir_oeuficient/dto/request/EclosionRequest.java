@@ -1,4 +1,4 @@
-package com.oeuficient.couvoir_oeuficient.dto;
+package com.oeuficient.couvoir_oeuficient.dto.request;
 
 import java.time.LocalDate;
 
@@ -9,7 +9,7 @@ import lombok.Setter;
 
 @Getter
 @Setter
-public class EclosionDTO {
+public class EclosionRequest {
 
     @NotNull(message = "La date de début est obligatoire")
     private LocalDate dateDebutEclosion;

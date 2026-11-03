@@ -1,7 +1,7 @@
 package com.oeuficient.couvoir_oeuficient.controller;
 
-import com.oeuficient.couvoir_oeuficient.dto.AuthResponseDTO;
-import com.oeuficient.couvoir_oeuficient.dto.LoginRequestDTO;
+import com.oeuficient.couvoir_oeuficient.dto.request.LoginRequest;
+import com.oeuficient.couvoir_oeuficient.dto.response.AuthResponseDTO;
 import com.oeuficient.couvoir_oeuficient.entity.User;
 import com.oeuficient.couvoir_oeuficient.repository.UserRepository;
 import com.oeuficient.couvoir_oeuficient.service.JwtService;
@@ -28,7 +28,7 @@ public class AuthController {
     
 
     @PostMapping("/login")
-    public AuthResponseDTO login(@RequestBody LoginRequestDTO loginRequest) {
+    public AuthResponseDTO login(@RequestBody LoginRequest loginRequest) {
         Authentication authentication = authenticationManager.authenticate(
             new UsernamePasswordAuthenticationToken(
                 loginRequest.getEmail(),

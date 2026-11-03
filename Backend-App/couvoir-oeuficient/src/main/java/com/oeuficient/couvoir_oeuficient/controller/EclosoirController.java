@@ -2,7 +2,7 @@ package com.oeuficient.couvoir_oeuficient.controller;
 
 import org.springframework.web.bind.annotation.*;
 
-import com.oeuficient.couvoir_oeuficient.dto.EclosoirDTO;
+import com.oeuficient.couvoir_oeuficient.dto.request.EclosoirRequest;
 import com.oeuficient.couvoir_oeuficient.entity.Eclosoir;
 import com.oeuficient.couvoir_oeuficient.service.EclosoirService;
 
@@ -20,7 +20,7 @@ public class EclosoirController {
     }
 
     @PostMapping
-    public Eclosoir creerEclosoir(@Valid @RequestBody EclosoirDTO dto) {
+    public Eclosoir creerEclosoir(@Valid @RequestBody EclosoirRequest dto) {
         return eclosoirService.creerEclosoir(dto);
     }
 

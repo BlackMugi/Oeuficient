@@ -2,7 +2,7 @@ package com.oeuficient.couvoir_oeuficient.service;
 
 import org.springframework.stereotype.Service;
 
-import com.oeuficient.couvoir_oeuficient.dto.EclosoirDTO;
+import com.oeuficient.couvoir_oeuficient.dto.request.EclosoirRequest;
 import com.oeuficient.couvoir_oeuficient.entity.Eclosoir;
 import com.oeuficient.couvoir_oeuficient.entity.Section;
 import com.oeuficient.couvoir_oeuficient.repository.EclosoirRepository;
@@ -22,7 +22,7 @@ public class EclosoirService {
         this.sectionRepository = sectionRepository;
     }
 
-    public Eclosoir creerEclosoir(EclosoirDTO dto) {
+    public Eclosoir creerEclosoir(EclosoirRequest dto) {
 
         if (eclosoirRepository.existsByNomEclosoir(dto.getNomEclosoir())) {
             throw new RuntimeException("Cet éclosoir existe déjà");

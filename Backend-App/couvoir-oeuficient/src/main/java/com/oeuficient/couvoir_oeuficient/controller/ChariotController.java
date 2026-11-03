@@ -2,7 +2,7 @@ package com.oeuficient.couvoir_oeuficient.controller;
 
 import org.springframework.web.bind.annotation.*;
 
-import com.oeuficient.couvoir_oeuficient.dto.ChariotDTO;
+import com.oeuficient.couvoir_oeuficient.dto.request.ChariotRequest;
 import com.oeuficient.couvoir_oeuficient.entity.Chariot;
 import com.oeuficient.couvoir_oeuficient.service.ChariotService;
 
@@ -20,7 +20,7 @@ public class ChariotController {
     }
 
     @PostMapping
-    public Chariot creerChariot(@Valid @RequestBody ChariotDTO dto) {
+    public Chariot creerChariot(@Valid @RequestBody ChariotRequest dto) {
         return chariotService.creerChariot(dto);
     }
 

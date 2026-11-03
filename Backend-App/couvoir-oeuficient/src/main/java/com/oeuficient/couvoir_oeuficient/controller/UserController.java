@@ -1,7 +1,8 @@
 package com.oeuficient.couvoir_oeuficient.controller;
 
 import org.springframework.web.bind.annotation.*;
-import com.oeuficient.couvoir_oeuficient.dto.UserDTO;
+
+import com.oeuficient.couvoir_oeuficient.dto.request.UserRequest;
 import com.oeuficient.couvoir_oeuficient.entity.User;
 import com.oeuficient.couvoir_oeuficient.service.UserService;
 
@@ -20,7 +21,7 @@ public class UserController {
     }
 
     @PostMapping
-    public User creerUser(@Valid @RequestBody UserDTO dto) {
+    public User creerUser(@Valid @RequestBody UserRequest dto) {
         return userService.creerUser(dto);
     }
 

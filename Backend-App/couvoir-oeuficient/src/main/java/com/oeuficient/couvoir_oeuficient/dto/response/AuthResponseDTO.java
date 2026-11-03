@@ -1,4 +1,4 @@
-package com.oeuficient.couvoir_oeuficient.dto;
+package com.oeuficient.couvoir_oeuficient.dto.response;
 
 import lombok.AllArgsConstructor;
 import lombok.Data;

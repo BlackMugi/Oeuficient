@@ -1,4 +1,4 @@
-package com.oeuficient.couvoir_oeuficient.dto;
+package com.oeuficient.couvoir_oeuficient.dto.request;
 
 import java.time.LocalDate;
 
@@ -9,7 +9,7 @@ import lombok.Setter;
 
 @Getter
 @Setter
-public class IncubationDTO {
+public class IncubationRequest {
 
     @NotNull(message = "La quantité d'œufs est obligatoire")
     @Min(value = 1, message = "La quantité doit être supérieure à 0")

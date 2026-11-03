@@ -2,7 +2,7 @@ package com.oeuficient.couvoir_oeuficient.service;
 
 import org.springframework.stereotype.Service;
 
-import com.oeuficient.couvoir_oeuficient.dto.IncubationDTO;
+import com.oeuficient.couvoir_oeuficient.dto.request.IncubationRequest;
 import com.oeuficient.couvoir_oeuficient.entity.Chariot;
 import com.oeuficient.couvoir_oeuficient.entity.Espece;
 import com.oeuficient.couvoir_oeuficient.entity.Incubation;
@@ -35,7 +35,7 @@ public class IncubationService {
     }
 
     @Transactional
-    public Incubation creerIncubation(IncubationDTO dto) {
+    public Incubation creerIncubation(IncubationRequest dto) {
         Lot lot = lotRepository.findById(dto.getLotId())
                 .orElseThrow(() -> new RuntimeException("Lot non trouvé"));
 

@@ -1,4 +1,4 @@
-package com.oeuficient.couvoir_oeuficient.dto;
+package com.oeuficient.couvoir_oeuficient.dto.request;
 
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -7,7 +7,7 @@ import lombok.Setter;
 
 @Getter
 @Setter
-public class EclosoirDTO {
+public class EclosoirRequest {
 
     @NotBlank(message = "Le nom de l'éclosoir est obligatoire")
     private String nomEclosoir;

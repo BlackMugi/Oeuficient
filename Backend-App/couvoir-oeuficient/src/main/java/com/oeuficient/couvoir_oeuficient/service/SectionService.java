@@ -4,7 +4,7 @@ import java.util.List;
 
 import org.springframework.stereotype.Service;
 
-import com.oeuficient.couvoir_oeuficient.dto.SectionDTO;
+import com.oeuficient.couvoir_oeuficient.dto.request.SectionRequest;
 import com.oeuficient.couvoir_oeuficient.entity.Section;
 import com.oeuficient.couvoir_oeuficient.repository.SectionRepository;
 
@@ -17,7 +17,7 @@ public class SectionService {
         this.sectionRepository = sectionRepository;
     }
 
-    public Section creerSection (SectionDTO dto){
+    public Section creerSection (SectionRequest dto){
         //On verifie si la section existe déjà 
         if (sectionRepository.existsByNomSection(dto.getNomSection())){
             throw new RuntimeException("Cette Section existe déjà !");

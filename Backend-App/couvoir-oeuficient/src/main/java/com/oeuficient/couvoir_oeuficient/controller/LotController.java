@@ -3,7 +3,7 @@ package com.oeuficient.couvoir_oeuficient.controller;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import com.oeuficient.couvoir_oeuficient.dto.LotDTO;
+import com.oeuficient.couvoir_oeuficient.dto.request.LotRequest;
 import com.oeuficient.couvoir_oeuficient.entity.Lot;
 import com.oeuficient.couvoir_oeuficient.service.LotService;
 
@@ -25,7 +25,7 @@ public class LotController {
     }
 
     @PostMapping
-    public Lot creerLot (@Valid @RequestBody LotDTO dto) {
+    public Lot creerLot (@Valid @RequestBody LotRequest dto) {
         
         return lotService.creerLot(dto);
     }

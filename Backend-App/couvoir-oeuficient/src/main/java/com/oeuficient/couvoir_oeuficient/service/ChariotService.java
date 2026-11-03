@@ -2,7 +2,7 @@ package com.oeuficient.couvoir_oeuficient.service;
 
 import org.springframework.stereotype.Service;
 
-import com.oeuficient.couvoir_oeuficient.dto.ChariotDTO;
+import com.oeuficient.couvoir_oeuficient.dto.request.ChariotRequest;
 import com.oeuficient.couvoir_oeuficient.entity.Chariot;
 import com.oeuficient.couvoir_oeuficient.entity.Couvoir;
 import com.oeuficient.couvoir_oeuficient.repository.ChariotRepository;
@@ -22,7 +22,7 @@ public class ChariotService {
         this.couvoirRepository = couvoirRepository;
     }
 
-    public Chariot creerChariot(ChariotDTO dto) {
+    public Chariot creerChariot(ChariotRequest dto) {
 
         if (chariotRepository.existsByNomChariot(dto.getNomChariot())) {
             throw new RuntimeException("Ce chariot existe déjà");
