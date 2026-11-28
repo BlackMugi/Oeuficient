@@ -3,7 +3,7 @@ package com.oeuficient.couvoir_oeuficient.controller;
 import org.springframework.web.bind.annotation.*;
 
 import com.oeuficient.couvoir_oeuficient.dto.request.AnnonceRequest;
-import com.oeuficient.couvoir_oeuficient.entity.Annonce;
+import com.oeuficient.couvoir_oeuficient.dto.response.AnnonceResponse;
 import com.oeuficient.couvoir_oeuficient.service.AnnonceService;
 
 import jakarta.validation.Valid;
@@ -20,12 +20,12 @@ public class AnnonceController {
     }
 
     @PostMapping
-    public Annonce creerAnnonce(@Valid @RequestBody AnnonceRequest dto) {
-        return annonceService.creerAnnonce(dto);
+    public AnnonceResponse creerAnnonce(@Valid @RequestBody AnnonceRequest request) {
+        return annonceService.creerAnnonce(request);
     }
 
     @GetMapping
-    public List<Annonce> getAnnonces() {
+    public List<AnnonceResponse> getAnnonces() {
         return annonceService.getAllAnnonces();
     }
 }

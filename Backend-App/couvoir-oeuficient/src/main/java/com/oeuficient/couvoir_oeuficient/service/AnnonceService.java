@@ -1,14 +1,15 @@
 package com.oeuficient.couvoir_oeuficient.service;
 
+import java.util.List;
+
 import org.springframework.stereotype.Service;
 
 import com.oeuficient.couvoir_oeuficient.dto.request.AnnonceRequest;
+import com.oeuficient.couvoir_oeuficient.dto.response.AnnonceResponse;
 import com.oeuficient.couvoir_oeuficient.entity.Annonce;
 import com.oeuficient.couvoir_oeuficient.entity.User;
 import com.oeuficient.couvoir_oeuficient.repository.AnnonceRepository;
 import com.oeuficient.couvoir_oeuficient.repository.UserRepository;
-
-import java.util.List;
 
 @Service
 public class AnnonceService {
@@ -16,28 +17,45 @@ public class AnnonceService {
     private final AnnonceRepository annonceRepository;
     private final UserRepository userRepository;
 
-    public AnnonceService(AnnonceRepository annonceRepository,
-                          UserRepository userRepository) {
+    public AnnonceService(
+            AnnonceRepository annonceRepository,
+            UserRepository userRepository) {
         this.annonceRepository = annonceRepository;
         this.userRepository = userRepository;
     }
 
-    public Annonce creerAnnonce(AnnonceRequest dto) {
+    public AnnonceResponse creerAnnonce(AnnonceRequest request) {
 
-        User user = userRepository.findById(dto.getUserId())
+        User user = userRepository.findById(request.getUserId())
                 .orElseThrow(() -> new RuntimeException("Utilisateur non trouvé"));
 
         Annonce annonce = new Annonce();
-        annonce.setType(dto.getType());
-        annonce.setTitre(dto.getTitre());
-        annonce.setDescription(dto.getDescription());
-        annonce.setDateAnnonce(dto.getDateAnnonce());
+        annonce.setType(request.getType());
+        annonce.setTitre(request.getTitre());
+        annonce.setDescription(request.getDescription());
+        annonce.setDateAnnonce(request.getDateAnnonce());
         annonce.setUser(user);
 
-        return annonceRepository.save(annonce);
+        Annonce annonceEnregistree = annonceRepository.save(annonce);
+
+        return convertirEnResponse(annonceEnregistree);
     }
 
-    public List<Annonce> getAllAnnonces() {
-        return annonceRepository.findAll();
+    public List<AnnonceResponse> getAllAnnonces() {
+        return annonceRepository.findAll()
+                .stream()
+                .map(this::convertirEnResponse)
+                .toList();
+    }
+
+    private AnnonceResponse convertirEnResponse(Annonce annonce) {
+
+        return new AnnonceResponse(
+                annonce.getId(),
+                annonce.getType(),
+                annonce.getTitre(),
+                annonce.getDescription(),
+                annonce.getDateAnnonce()
+        );
     }
 }
