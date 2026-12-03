@@ -29,7 +29,11 @@ public class Eclosion {
     @JoinColumn(name = "id_lot")
     private Lot lot;
 
-    
+    //Relation entre Eclosion et incubation
+    @ManyToOne
+    @JoinColumn(name = "id_incubation")
+    private Incubation incubation;
+
     //Relation entre Eclosion et eclosoir
     @ManyToOne
     @JoinColumn(name = "id_eclosoir")

@@ -15,23 +15,19 @@ import com.oeuficient.couvoir_oeuficient.entity.Lot;
 import com.oeuficient.couvoir_oeuficient.repository.EclosionRepository;
 import com.oeuficient.couvoir_oeuficient.repository.EclosoirRepository;
 import com.oeuficient.couvoir_oeuficient.repository.IncubationRepository;
-import com.oeuficient.couvoir_oeuficient.repository.LotRepository;
 import com.oeuficient.couvoir_oeuficient.util.PageUtils;
 
 @Service
 public class EclosionService {
 
     private final EclosionRepository eclosionRepository;
-    private final LotRepository lotRepository;
     private final EclosoirRepository eclosoirRepository;
     private final IncubationRepository incubationRepository;
 
     public EclosionService(EclosionRepository eclosionRepository,
-                           LotRepository lotRepository,
                            EclosoirRepository eclosoirRepository,
                            IncubationRepository incubationRepository) {
         this.eclosionRepository = eclosionRepository;
-        this.lotRepository = lotRepository;
         this.eclosoirRepository = eclosoirRepository;
         this.incubationRepository = incubationRepository;
     }
@@ -39,8 +35,19 @@ public class EclosionService {
     @Transactional
     public Eclosion creerEclosion(EclosionRequest dto) {
 
-        Lot lot = lotRepository.findById(dto.getLotId())
-                .orElseThrow(() -> new RuntimeException("Lot non trouvé"));
+        // Incubation explicitement choisie
+        Incubation incubation = incubationRepository.findById(dto.getIncubationId())
+                .orElseThrow(() -> new RuntimeException("Incubation non trouvée"));
+
+        Lot lot = incubation.getLot();
+        if (lot == null) {
+            throw new RuntimeException("Cette incubation n'est associée à aucun lot");
+        }
+
+        // Si le lot est fourni, il doit correspondre à celui de l'incubation
+        if (dto.getLotId() != null && !dto.getLotId().equals(lot.getId())) {
+            throw new RuntimeException("L'incubation sélectionnée n'appartient pas à ce lot");
+        }
 
         Eclosoir eclosoir = eclosoirRepository.findById(dto.getEclosoirId())
                 .orElseThrow(() -> new RuntimeException("Eclosoir non trouvé"));
@@ -50,17 +57,16 @@ public class EclosionService {
             throw new RuntimeException("Le lot n'a pas d'espèce ou de durée d'éclosion définie");
         }
 
-        // Vérification du nombre de poussins
+        // Vérification du nombre de poussins (inchangée)
         if (dto.getNombrePoussin() > lot.getQuantiteOeuf()) {
             throw new RuntimeException("Le nombre de poussins ne peut pas dépasser le nombre d'œufs");
         }
 
-        // Début d'éclosion = fin de la dernière incubation du lot
-        Incubation derniereIncubation = incubationRepository
-                .findFirstByLotIdOrderByDateFinIncubationDesc(lot.getId())
-                .orElseThrow(() -> new RuntimeException("Aucune incubation trouvée pour ce lot"));
-
-        LocalDate debut = derniereIncubation.getDateFinIncubation();
+        // Début d'éclosion = fin de l'incubation sélectionnée
+        LocalDate debut = incubation.getDateFinIncubation();
+        if (debut == null) {
+            throw new RuntimeException("L'incubation n'a pas de date de fin");
+        }
 
         // Fin d'éclosion = début + durée d'éclosion de l'espèce
         LocalDate fin = debut.plusDays(espece.getDureeEclosion());
@@ -70,6 +76,7 @@ public class EclosionService {
         eclosion.setDateFinEclosion(fin);
         eclosion.setNombrePoussin(dto.getNombrePoussin());
         eclosion.setLot(lot);
+        eclosion.setIncubation(incubation);
         eclosion.setEclosoir(eclosoir);
 
         return eclosionRepository.save(eclosion);
