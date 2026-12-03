@@ -1,18 +1,17 @@
 package com.oeuficient.couvoir_oeuficient.service;
 
-
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
-import com.oeuficient.couvoir_oeuficient.entity.User;
 import com.oeuficient.couvoir_oeuficient.dto.request.UserRequest;
+import com.oeuficient.couvoir_oeuficient.dto.response.PageResponse;
 import com.oeuficient.couvoir_oeuficient.entity.Role;
 import com.oeuficient.couvoir_oeuficient.entity.Section;
-import com.oeuficient.couvoir_oeuficient.repository.UserRepository;
+import com.oeuficient.couvoir_oeuficient.entity.User;
 import com.oeuficient.couvoir_oeuficient.repository.RoleRepository;
 import com.oeuficient.couvoir_oeuficient.repository.SectionRepository;
-
-import java.util.List;
+import com.oeuficient.couvoir_oeuficient.repository.UserRepository;
+import com.oeuficient.couvoir_oeuficient.util.PageUtils;
 
 @Service
 public class UserService {
@@ -20,11 +19,11 @@ public class UserService {
     private final UserRepository userRepository;
     private final RoleRepository roleRepository;
     private final SectionRepository sectionRepository;
-    private final PasswordEncoder passwordEncoder ;
+    private final PasswordEncoder passwordEncoder;
 
-    public UserService(UserRepository userRepository, 
-                       RoleRepository roleRepository, 
-                       SectionRepository sectionRepository, 
+    public UserService(UserRepository userRepository,
+                       RoleRepository roleRepository,
+                       SectionRepository sectionRepository,
                        PasswordEncoder passwordEncoder) {
         this.userRepository = userRepository;
         this.roleRepository = roleRepository;
@@ -40,13 +39,12 @@ public class UserService {
         Role role = roleRepository.findById(dto.getRoleId())
                 .orElseThrow(() -> new RuntimeException("Rôle non trouvé"));
 
-        // Creationd de notre utilisateur
         User user = new User();
         user.setNom(dto.getNom());
         user.setPrenom(dto.getPrenom());
         user.setEmail(dto.getEmail());
 
-        //Hashage du mot de passe avant l'enregistrement 
+        // Hashage du mot de passe avant l'enregistrement
         user.setPassword(passwordEncoder.encode(dto.getPassword()));
         user.setRole(role);
         user.setPhotoUrl(dto.getPhotoUrl());
@@ -60,14 +58,15 @@ public class UserService {
                     .orElseThrow(() -> new RuntimeException("Section non trouvée"));
             user.setSection(section);
         } else {
-            user.setSection(null); // Admin n’a pas de section
+            user.setSection(null);
         }
 
         return userRepository.save(user);
     }
 
-    public List<User> getAllUsers() {
-        return userRepository.findAll();
+    public PageResponse<User> getAllUsers(int page, int size) {
+        return PageResponse.from(
+                userRepository.findAll(PageUtils.plusRecentEnPremier(page, size))
+        );
     }
-
 }

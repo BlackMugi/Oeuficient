@@ -1,8 +1,12 @@
 package com.oeuficient.couvoir_oeuficient.service;
 
+import java.time.LocalDate;
+
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import com.oeuficient.couvoir_oeuficient.dto.request.IncubationRequest;
+import com.oeuficient.couvoir_oeuficient.dto.response.PageResponse;
 import com.oeuficient.couvoir_oeuficient.entity.Chariot;
 import com.oeuficient.couvoir_oeuficient.entity.Espece;
 import com.oeuficient.couvoir_oeuficient.entity.Incubation;
@@ -10,11 +14,7 @@ import com.oeuficient.couvoir_oeuficient.entity.Lot;
 import com.oeuficient.couvoir_oeuficient.repository.ChariotRepository;
 import com.oeuficient.couvoir_oeuficient.repository.IncubationRepository;
 import com.oeuficient.couvoir_oeuficient.repository.LotRepository;
-import org.springframework.transaction.annotation.Transactional;
-
-import java.time.LocalDate;
-import java.util.List;
-
+import com.oeuficient.couvoir_oeuficient.util.PageUtils;
 
 @Service
 public class IncubationService {
@@ -30,8 +30,11 @@ public class IncubationService {
         this.lotRepository = lotRepository;
         this.chariotRepository = chariotRepository;
     }
-    public List<Incubation> getAllIncubations() {
-        return incubationRepository.findAll();
+
+    public PageResponse<Incubation> getAllIncubations(int page, int size) {
+        return PageResponse.from(
+                incubationRepository.findAll(PageUtils.plusRecentEnPremier(page, size))
+        );
     }
 
     @Transactional
@@ -47,7 +50,7 @@ public class IncubationService {
             throw new RuntimeException("Stock du lot invalide");
         }
 
-        // Vérifier la quantité du lot est non nulle
+        // Vérifier la quantité placée
         if (dto.getQuantiteOeufPlacee() == null
                 || dto.getQuantiteOeufPlacee() <= 0) {
             throw new RuntimeException("La quantité doit être supérieure à 0");
@@ -62,16 +65,15 @@ public class IncubationService {
                 || dto.getQuantiteOeufPlacee() > chariot.getCapaciteMaxOeuf()) {
             throw new RuntimeException("Dépasse la capacité du chariot");
         }
-        
-        
-        // Vérifier les dates
+
+        // Calcul de la date de fin d'incubation selon l'espèce
         Espece espece = lot.getEspece();
-            if (espece == null || espece.getDureeIncubation() == null) {
-                throw new RuntimeException("Le lot n'a pas d'espèce ou de durée d'incubation définie");
+        if (espece == null || espece.getDureeIncubation() == null) {
+            throw new RuntimeException("Le lot n'a pas d'espèce ou de durée d'incubation définie");
         }
 
         LocalDate dateFin = dto.getDateDebutIncubation()
-            .plusDays(espece.getDureeIncubation());
+                .plusDays(espece.getDureeIncubation());
 
         Incubation incubation = new Incubation();
         incubation.setQuantiteOeufPlacee(dto.getQuantiteOeufPlacee());

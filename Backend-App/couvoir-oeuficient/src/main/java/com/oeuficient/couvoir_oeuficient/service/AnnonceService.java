@@ -1,15 +1,18 @@
 package com.oeuficient.couvoir_oeuficient.service;
 
-import java.util.List;
-
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 
 import com.oeuficient.couvoir_oeuficient.dto.request.AnnonceRequest;
 import com.oeuficient.couvoir_oeuficient.dto.response.AnnonceResponse;
+import com.oeuficient.couvoir_oeuficient.dto.response.PageResponse;
 import com.oeuficient.couvoir_oeuficient.entity.Annonce;
 import com.oeuficient.couvoir_oeuficient.entity.User;
 import com.oeuficient.couvoir_oeuficient.repository.AnnonceRepository;
 import com.oeuficient.couvoir_oeuficient.repository.UserRepository;
+import com.oeuficient.couvoir_oeuficient.util.PageUtils;
 
 @Service
 public class AnnonceService {
@@ -41,15 +44,22 @@ public class AnnonceService {
         return convertirEnResponse(annonceEnregistree);
     }
 
-    public List<AnnonceResponse> getAllAnnonces() {
-        return annonceRepository.findAll()
-                .stream()
-                .map(this::convertirEnResponse)
-                .toList();
+    public PageResponse<AnnonceResponse> getAllAnnonces(int page, int size) {
+        // Date de l'annonce la plus récente d'abord, puis id décroissant
+        Pageable pageable = PageUtils.of(
+                page,
+                size,
+                Sort.by(Sort.Order.desc("dateAnnonce"), Sort.Order.desc("id"))
+        );
+
+        Page<AnnonceResponse> resultat = annonceRepository
+                .findAll(pageable)
+                .map(this::convertirEnResponse);
+
+        return PageResponse.from(resultat);
     }
 
     private AnnonceResponse convertirEnResponse(Annonce annonce) {
-
         return new AnnonceResponse(
                 annonce.getId(),
                 annonce.getType(),

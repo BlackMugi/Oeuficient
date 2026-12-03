@@ -1,20 +1,22 @@
 package com.oeuficient.couvoir_oeuficient.service;
 
+import java.time.LocalDate;
+
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import com.oeuficient.couvoir_oeuficient.dto.request.EclosionRequest;
+import com.oeuficient.couvoir_oeuficient.dto.response.PageResponse;
 import com.oeuficient.couvoir_oeuficient.entity.Eclosion;
-import com.oeuficient.couvoir_oeuficient.entity.Lot;
 import com.oeuficient.couvoir_oeuficient.entity.Eclosoir;
 import com.oeuficient.couvoir_oeuficient.entity.Espece;
 import com.oeuficient.couvoir_oeuficient.entity.Incubation;
+import com.oeuficient.couvoir_oeuficient.entity.Lot;
 import com.oeuficient.couvoir_oeuficient.repository.EclosionRepository;
+import com.oeuficient.couvoir_oeuficient.repository.EclosoirRepository;
 import com.oeuficient.couvoir_oeuficient.repository.IncubationRepository;
 import com.oeuficient.couvoir_oeuficient.repository.LotRepository;
-import com.oeuficient.couvoir_oeuficient.repository.EclosoirRepository;
-
-import java.time.LocalDate;
-import java.util.List;
+import com.oeuficient.couvoir_oeuficient.util.PageUtils;
 
 @Service
 public class EclosionService {
@@ -34,6 +36,7 @@ public class EclosionService {
         this.incubationRepository = incubationRepository;
     }
 
+    @Transactional
     public Eclosion creerEclosion(EclosionRequest dto) {
 
         Lot lot = lotRepository.findById(dto.getLotId())
@@ -52,14 +55,14 @@ public class EclosionService {
             throw new RuntimeException("Le nombre de poussins ne peut pas dépasser le nombre d'œufs");
         }
 
-        // Début = date saisie, sinon fin de la dernière incubation du lot
-        LocalDate debut = dto.getDateDebutEclosion();
-        if (debut == null) {
-            Incubation incubation = incubationRepository
-                    .findFirstByLotIdOrderByDateFinIncubationDesc(lot.getId())
-                    .orElseThrow(() -> new RuntimeException("Aucune incubation trouvée pour ce lot"));
-            debut = incubation.getDateFinIncubation();
-        }
+        // Début d'éclosion = fin de la dernière incubation du lot
+        Incubation derniereIncubation = incubationRepository
+                .findFirstByLotIdOrderByDateFinIncubationDesc(lot.getId())
+                .orElseThrow(() -> new RuntimeException("Aucune incubation trouvée pour ce lot"));
+
+        LocalDate debut = derniereIncubation.getDateFinIncubation();
+
+        // Fin d'éclosion = début + durée d'éclosion de l'espèce
         LocalDate fin = debut.plusDays(espece.getDureeEclosion());
 
         Eclosion eclosion = new Eclosion();
@@ -72,7 +75,9 @@ public class EclosionService {
         return eclosionRepository.save(eclosion);
     }
 
-    public List<Eclosion> getAllEclosions() {
-        return eclosionRepository.findAll();
+    public PageResponse<Eclosion> getAllEclosions(int page, int size) {
+        return PageResponse.from(
+                eclosionRepository.findAll(PageUtils.plusRecentEnPremier(page, size))
+        );
     }
 }
