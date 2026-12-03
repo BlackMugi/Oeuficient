@@ -8,6 +8,7 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
+import jakarta.persistence.OneToOne;
 import jakarta.persistence.Table;
 import lombok.Getter;
 import lombok.Setter;
@@ -29,11 +30,11 @@ public class Eclosion {
     @JoinColumn(name = "id_lot")
     private Lot lot;
 
-    //Relation entre Eclosion et incubation
-    @ManyToOne
-    @JoinColumn(name = "id_incubation")
+    //Relation entre Eclosion et incubation (une incubation = une seule éclosion)
+    @OneToOne
+    @JoinColumn(name = "id_incubation", unique = true)
     private Incubation incubation;
-
+    
     //Relation entre Eclosion et eclosoir
     @ManyToOne
     @JoinColumn(name = "id_eclosoir")
