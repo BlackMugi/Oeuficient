@@ -1,13 +1,14 @@
 package com.oeuficient.couvoir_oeuficient.controller;
 
+import java.util.List;
+
 import org.springframework.web.bind.annotation.*;
 
 import com.oeuficient.couvoir_oeuficient.dto.request.CouvoirRequest;
-import com.oeuficient.couvoir_oeuficient.entity.Couvoir;
+import com.oeuficient.couvoir_oeuficient.dto.response.CouvoirResponse;
 import com.oeuficient.couvoir_oeuficient.service.CouvoirService;
 
 import jakarta.validation.Valid;
-import java.util.List;
 
 @RestController
 @RequestMapping("/api/couvoirs")
@@ -20,12 +21,12 @@ public class CouvoirController {
     }
 
     @PostMapping
-    public Couvoir creerCouvoir(@Valid @RequestBody CouvoirRequest dto) {
+    public CouvoirResponse creerCouvoir(@Valid @RequestBody CouvoirRequest dto) {
         return couvoirService.creerCouvoir(dto);
     }
 
     @GetMapping
-    public List<Couvoir> getCouvoirs() {
+    public List<CouvoirResponse> getCouvoirs() {
         return couvoirService.getAllCouvoirs();
     }
 }

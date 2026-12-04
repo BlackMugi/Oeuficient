@@ -5,7 +5,7 @@ import java.time.LocalDate;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 
-@Getter 
+@Getter
 @AllArgsConstructor
 public class EclosionResponse {
     private Integer id;
@@ -15,6 +15,8 @@ public class EclosionResponse {
 
     private Integer lotId;
     private Integer numLot;
+
+    private Integer incubationId;
 
     private Integer eclosoirId;
     private String eclosoirNom;

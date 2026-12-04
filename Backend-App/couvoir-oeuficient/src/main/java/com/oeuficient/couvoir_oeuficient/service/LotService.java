@@ -3,9 +3,12 @@ package com.oeuficient.couvoir_oeuficient.service;
 import org.springframework.stereotype.Service;
 
 import com.oeuficient.couvoir_oeuficient.dto.request.LotRequest;
+import com.oeuficient.couvoir_oeuficient.dto.response.LotResponse;
 import com.oeuficient.couvoir_oeuficient.dto.response.PageResponse;
 import com.oeuficient.couvoir_oeuficient.entity.Espece;
 import com.oeuficient.couvoir_oeuficient.entity.Lot;
+import com.oeuficient.couvoir_oeuficient.exception.ConflictException;
+import com.oeuficient.couvoir_oeuficient.exception.ResourceNotFoundException;
 import com.oeuficient.couvoir_oeuficient.repository.EspeceRepository;
 import com.oeuficient.couvoir_oeuficient.repository.LotRepository;
 import com.oeuficient.couvoir_oeuficient.util.PageUtils;
@@ -22,7 +25,11 @@ public class LotService {
         this.especeRepository = especeRepository;
     }
 
-    public Lot creerLot(LotRequest dto) {
+    public LotResponse creerLot(LotRequest dto) {
+
+        if (lotRepository.existsByNumLot(dto.getNumLot())) {
+            throw new ConflictException("Ce numéro de lot existe déjà");
+        }
 
         Lot lot = new Lot();
         lot.setNumLot(dto.getNumLot());
@@ -32,15 +39,30 @@ public class LotService {
         lot.setStatut(dto.getStatut());
 
         Espece espece = especeRepository.findById(dto.getEspeceId())
-                .orElseThrow(() -> new RuntimeException("Espèce non trouvée"));
+                .orElseThrow(() -> new ResourceNotFoundException("Espèce non trouvée"));
         lot.setEspece(espece);
 
-        return lotRepository.save(lot);
+        return convertirEnResponse(lotRepository.save(lot));
     }
 
-    public PageResponse<Lot> getAllLots(int page, int size) {
+    public PageResponse<LotResponse> getAllLots(int page, int size) {
         return PageResponse.from(
                 lotRepository.findAll(PageUtils.plusRecentEnPremier(page, size))
+                        .map(this::convertirEnResponse)
+        );
+    }
+
+    private LotResponse convertirEnResponse(Lot lot) {
+        Espece espece = lot.getEspece();
+        return new LotResponse(
+                lot.getId(),
+                lot.getNumLot(),
+                lot.getQuantiteOeuf(),
+                lot.getFournisseur(),
+                lot.getDateArrivee(),
+                lot.getStatut(),
+                espece != null ? espece.getId() : null,
+                espece != null ? espece.getNomEspece() : null
         );
     }
 }

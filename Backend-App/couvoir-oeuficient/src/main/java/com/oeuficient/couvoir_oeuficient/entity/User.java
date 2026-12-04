@@ -4,6 +4,7 @@ import java.util.List;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
 
+import jakarta.validation.constraints.NotNull;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
@@ -37,6 +38,7 @@ public class User {
     //Relation entre la table User et Role
     @ManyToOne
     @JoinColumn(name = "id_role")
+    @NotNull(message = "Le rôle est obligatoire")
     private Role role;
 
     //Relation entre la table User et Section

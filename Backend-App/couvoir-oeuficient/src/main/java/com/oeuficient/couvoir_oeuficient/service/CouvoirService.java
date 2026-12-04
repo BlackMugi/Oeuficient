@@ -1,14 +1,17 @@
 package com.oeuficient.couvoir_oeuficient.service;
 
+import java.util.List;
+
 import org.springframework.stereotype.Service;
 
 import com.oeuficient.couvoir_oeuficient.dto.request.CouvoirRequest;
+import com.oeuficient.couvoir_oeuficient.dto.response.CouvoirResponse;
 import com.oeuficient.couvoir_oeuficient.entity.Couvoir;
 import com.oeuficient.couvoir_oeuficient.entity.Section;
+import com.oeuficient.couvoir_oeuficient.exception.ConflictException;
+import com.oeuficient.couvoir_oeuficient.exception.ResourceNotFoundException;
 import com.oeuficient.couvoir_oeuficient.repository.CouvoirRepository;
 import com.oeuficient.couvoir_oeuficient.repository.SectionRepository;
-
-import java.util.List;
 
 @Service
 public class CouvoirService {
@@ -22,23 +25,35 @@ public class CouvoirService {
         this.sectionRepository = sectionRepository;
     }
 
-    public Couvoir creerCouvoir(CouvoirRequest dto) {
+    public CouvoirResponse creerCouvoir(CouvoirRequest dto) {
 
         if (couvoirRepository.existsByNomCouvoir(dto.getNomCouvoir())) {
-            throw new RuntimeException("Ce couvoir existe déjà");
+            throw new ConflictException("Ce couvoir existe déjà");
         }
 
         Section section = sectionRepository.findById(dto.getSectionId())
-                .orElseThrow(() -> new RuntimeException("Section non trouvée"));
+                .orElseThrow(() -> new ResourceNotFoundException("Section non trouvée"));
 
         Couvoir couvoir = new Couvoir();
         couvoir.setNomCouvoir(dto.getNomCouvoir());
         couvoir.setSection(section);
 
-        return couvoirRepository.save(couvoir);
+        return convertirEnResponse(couvoirRepository.save(couvoir));
     }
 
-    public List<Couvoir> getAllCouvoirs() {
-        return couvoirRepository.findAll();
+    public List<CouvoirResponse> getAllCouvoirs() {
+        return couvoirRepository.findAll().stream()
+                .map(this::convertirEnResponse)
+                .toList();
+    }
+
+    private CouvoirResponse convertirEnResponse(Couvoir couvoir) {
+        Section section = couvoir.getSection();
+        return new CouvoirResponse(
+                couvoir.getId(),
+                couvoir.getNomCouvoir(),
+                section != null ? section.getId() : null,
+                section != null ? section.getNomSection() : null
+        );
     }
 }
