@@ -3,7 +3,7 @@ package com.oeuficient.couvoir_oeuficient.configuration;
 
 import com.oeuficient.couvoir_oeuficient.security.JwtAuthenticationFilter;
 import java.util.List;
-
+import com.oeuficient.couvoir_oeuficient.security.SecurityErrorHandler;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -23,9 +23,12 @@ import org.springframework.web.cors.CorsConfiguration;
 public class SecurityConfig {
 
     private final JwtAuthenticationFilter jwtAuthFilter;
+    private final SecurityErrorHandler securityErrorHandler;
 
-    public SecurityConfig(JwtAuthenticationFilter jwtAuthFilter) {
+    public SecurityConfig(JwtAuthenticationFilter jwtAuthFilter,
+                        SecurityErrorHandler securityErrorHandler) {
         this.jwtAuthFilter = jwtAuthFilter;
+        this.securityErrorHandler = securityErrorHandler;
     }
 
     @Bean
@@ -109,6 +112,10 @@ public class SecurityConfig {
                 session.sessionCreationPolicy(
                     SessionCreationPolicy.STATELESS
                 )
+            )
+            .exceptionHandling(ex -> ex
+                .authenticationEntryPoint(securityErrorHandler)
+                .accessDeniedHandler(securityErrorHandler)
             )
             .addFilterBefore(
                 jwtAuthFilter,
