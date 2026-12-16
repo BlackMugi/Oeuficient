@@ -24,6 +24,7 @@ public class Eclosion {
     private LocalDate dateDebutEclosion;
     private LocalDate dateFinEclosion;
     private Integer nombrePoussin;
+    private LocalDate dateCollecte;
 
     //Relation entre Eclosion et lot
     @ManyToOne

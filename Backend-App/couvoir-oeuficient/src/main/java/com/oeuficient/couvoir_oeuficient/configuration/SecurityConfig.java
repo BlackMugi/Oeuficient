@@ -105,6 +105,10 @@ public class SecurityConfig {
                     "/api/eclosions/**"
                 ).hasAnyRole("ADMIN", "RESPONSABLE")
 
+                // Fin de nettoyage : ADMIN et RESPONSABLE (section vérifiée dans le service)
+                .requestMatchers(HttpMethod.POST, "/api/eclosoirs/*/fin-nettoyage")
+                .hasAnyRole("ADMIN", "RESPONSABLE")
+
                 // Toute autre route exige une authentification
                 .anyRequest().authenticated()
             )

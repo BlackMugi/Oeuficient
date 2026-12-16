@@ -3,7 +3,9 @@ package com.oeuficient.couvoir_oeuficient.service;
 import java.util.List;
 
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
+import com.oeuficient.couvoir_oeuficient.dto.request.CouvoirMaintenanceRequest;
 import com.oeuficient.couvoir_oeuficient.dto.request.CouvoirRequest;
 import com.oeuficient.couvoir_oeuficient.dto.response.CouvoirResponse;
 import com.oeuficient.couvoir_oeuficient.entity.Couvoir;
@@ -55,5 +57,13 @@ public class CouvoirService {
                 section != null ? section.getId() : null,
                 section != null ? section.getNomSection() : null
         );
+    }
+
+    @Transactional
+    public CouvoirResponse changerMaintenance(Integer id, CouvoirMaintenanceRequest dto) {
+        Couvoir couvoir = couvoirRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Couvoir non trouvé"));
+        couvoir.setEnMaintenance(dto.getEnMaintenance());
+        return convertirEnResponse(couvoirRepository.save(couvoir));
     }
 }

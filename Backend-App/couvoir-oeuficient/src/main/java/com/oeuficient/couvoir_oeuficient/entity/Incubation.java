@@ -17,6 +17,10 @@ import lombok.Setter;
 @Getter
 @Setter
 public class Incubation {
+
+    public static final String STATUT_EN_COURS = "EN_COURS";
+    public static final String STATUT_TERMINEE = "TERMINEE";
+    
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Integer id;

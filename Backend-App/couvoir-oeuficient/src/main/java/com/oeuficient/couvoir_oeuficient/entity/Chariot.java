@@ -20,6 +20,9 @@ import lombok.Setter;
 @Getter
 @Setter
 public class Chariot {
+    
+    public static final int CAPACITE_MAX_OEUFS = 88 * 14 * 4; // 4 928
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Integer id;

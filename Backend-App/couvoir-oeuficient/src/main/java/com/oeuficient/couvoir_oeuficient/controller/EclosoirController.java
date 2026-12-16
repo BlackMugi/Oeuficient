@@ -25,6 +25,11 @@ public class EclosoirController {
         return eclosoirService.creerEclosoir(dto);
     }
 
+    @PostMapping("/{id}/fin-nettoyage")
+    public EclosoirResponse terminerNettoyage(@PathVariable Integer id) {
+        return eclosoirService.terminerNettoyage(id);
+    }
+
     @GetMapping
     public List<EclosoirResponse> getEclosoirs() {
         return eclosoirService.getAllEclosoirs();

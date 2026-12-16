@@ -4,6 +4,7 @@ import java.util.List;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
 
+import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
@@ -21,6 +22,9 @@ import lombok.Setter;
 @Setter
 
 public class Couvoir {
+
+    public static final int MAX_CHARIOTS = 4;
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Integer id;
@@ -35,4 +39,7 @@ public class Couvoir {
     @OneToMany(mappedBy = "couvoir")
     @JsonIgnore
     private List<Chariot>chariots;
+
+    @Column(nullable = false, columnDefinition = "boolean default false")
+    private boolean enMaintenance = false;
 }

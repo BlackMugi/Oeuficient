@@ -5,6 +5,7 @@ import java.time.LocalDate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.oeuficient.couvoir_oeuficient.dto.request.CollecteRequest;
 import com.oeuficient.couvoir_oeuficient.dto.request.EclosionRequest;
 import com.oeuficient.couvoir_oeuficient.dto.response.EclosionResponse;
 import com.oeuficient.couvoir_oeuficient.dto.response.PageResponse;
@@ -13,6 +14,7 @@ import com.oeuficient.couvoir_oeuficient.entity.Eclosoir;
 import com.oeuficient.couvoir_oeuficient.entity.Espece;
 import com.oeuficient.couvoir_oeuficient.entity.Incubation;
 import com.oeuficient.couvoir_oeuficient.entity.Lot;
+import com.oeuficient.couvoir_oeuficient.entity.StatutEclosoir;
 import com.oeuficient.couvoir_oeuficient.exception.BusinessException;
 import com.oeuficient.couvoir_oeuficient.exception.ConflictException;
 import com.oeuficient.couvoir_oeuficient.exception.ResourceNotFoundException;
@@ -27,19 +29,25 @@ public class EclosionService {
     private final EclosionRepository eclosionRepository;
     private final EclosoirRepository eclosoirRepository;
     private final IncubationRepository incubationRepository;
+    private final AutorisationService autorisationService;
 
     public EclosionService(EclosionRepository eclosionRepository,
                            EclosoirRepository eclosoirRepository,
-                           IncubationRepository incubationRepository) {
+                           IncubationRepository incubationRepository,
+                           AutorisationService autorisationService) {
         this.eclosionRepository = eclosionRepository;
         this.eclosoirRepository = eclosoirRepository;
         this.incubationRepository = incubationRepository;
+        this.autorisationService = autorisationService;
     }
 
+    /** Démarrage d'une éclosion : le nombre de poussins n'est connu qu'à la collecte. */
     @Transactional
     public EclosionResponse creerEclosion(EclosionRequest dto) {
 
-        // Incubation explicitement choisie
+        autorisationService.exigerResponsableDeSection(
+                AutorisationService.SECTION_ECLOSOIR);
+
         Incubation incubation = incubationRepository.findById(dto.getIncubationId())
                 .orElseThrow(() -> new ResourceNotFoundException("Incubation non trouvée"));
 
@@ -54,13 +62,23 @@ public class EclosionService {
             throw new ConflictException("Cette incubation n'est associée à aucun lot");
         }
 
-        // Si le lot est fourni, il doit correspondre à celui de l'incubation
         if (dto.getLotId() != null && !dto.getLotId().equals(lot.getId())) {
             throw new BusinessException("L'incubation sélectionnée n'appartient pas à ce lot");
         }
 
-        Eclosoir eclosoir = eclosoirRepository.findById(dto.getEclosoirId())
+        // Verrou pessimiste : deux démarrages simultanés ne peuvent pas prendre le même éclosoir
+        Eclosoir eclosoir = eclosoirRepository.findByIdForUpdate(dto.getEclosoirId())
                 .orElseThrow(() -> new ResourceNotFoundException("Eclosoir non trouvé"));
+
+        if (eclosoir.getStatut() != StatutEclosoir.DISPONIBLE) {
+            throw new ConflictException("Cet éclosoir n'est pas disponible (statut : "
+                    + eclosoir.getStatut() + ")");
+        }
+
+        if (eclosionRepository
+                .existsByEclosoirIdAndDateCollecteIsNullAndNombrePoussinIsNull(eclosoir.getId())) {
+            throw new ConflictException("Une éclosion est déjà en cours dans cet éclosoir");
+        }
 
         Espece espece = lot.getEspece();
         if (espece == null || espece.getDureeEclosion() == null) {
@@ -68,34 +86,84 @@ public class EclosionService {
                     "Le lot n'a pas d'espèce ou de durée d'éclosion définie");
         }
 
-        // Les poussins sont comparés aux œufs PLACÉS dans l'incubation,
-        // et non au stock restant du lot (déjà décrémenté à l'incubation)
-        Integer oeufsPlaces = incubation.getQuantiteOeufPlacee();
-        if (oeufsPlaces == null) {
-            throw new ConflictException("L'incubation n'a pas de quantité d'œufs définie");
-        }
-        if (dto.getNombrePoussin() > oeufsPlaces) {
-            throw new BusinessException("Le nombre de poussins (" + dto.getNombrePoussin()
-                    + ") ne peut pas dépasser le nombre d'œufs placés dans l'incubation ("
-                    + oeufsPlaces + ")");
-        }
-
-        // Début d'éclosion = fin de l'incubation sélectionnée
+        // Début d'éclosion = fin de l'incubation ; fin = début + durée d'éclosion de l'espèce
         LocalDate debut = incubation.getDateFinIncubation();
         if (debut == null) {
             throw new ConflictException("L'incubation n'a pas de date de fin");
         }
-
-        // Fin d'éclosion = début + durée d'éclosion de l'espèce
         LocalDate fin = debut.plusDays(espece.getDureeEclosion());
 
         Eclosion eclosion = new Eclosion();
         eclosion.setDateDebutEclosion(debut);
         eclosion.setDateFinEclosion(fin);
-        eclosion.setNombrePoussin(dto.getNombrePoussin());
         eclosion.setLot(lot);
         eclosion.setIncubation(incubation);
         eclosion.setEclosoir(eclosoir);
+
+        // Les œufs quittent le chariot : l'incubation est terminée, le chariot se libère
+        incubation.setStatut(Incubation.STATUT_TERMINEE);
+        incubationRepository.save(incubation);
+
+        eclosoir.setStatut(StatutEclosoir.EN_ECLOSION);
+        eclosoirRepository.save(eclosoir);
+
+        return convertirEnResponse(eclosionRepository.save(eclosion));
+    }
+
+    /** Collecte des poussins : nombre réel + date réelle, éclosoir -> EN_NETTOYAGE. */
+    @Transactional
+    public EclosionResponse collecterPoussins(Integer eclosionId, CollecteRequest dto) {
+
+        autorisationService.exigerResponsableDeSection(
+                AutorisationService.SECTION_ECLOSOIR);
+
+        // Verrou sur l'éclosion : empêche deux collectes simultanées
+        Eclosion eclosion = eclosionRepository.findByIdForUpdate(eclosionId)
+                .orElseThrow(() -> new ResourceNotFoundException("Eclosion non trouvée"));
+
+        if (eclosion.getDateCollecte() != null || eclosion.getNombrePoussin() != null) {
+            throw new ConflictException(
+                    "Les poussins de cette éclosion ont déjà été collectés");
+        }
+
+        LocalDate dateFinPrevue = eclosion.getDateFinEclosion();
+        if (dateFinPrevue == null) {
+            throw new ConflictException("L'éclosion n'a pas de date de fin prévue");
+        }
+        LocalDate aujourdhui = LocalDate.now();
+        if (aujourdhui.isBefore(dateFinPrevue)) {
+            throw new ConflictException("La collecte n'est pas possible avant la date de fin "
+                    + "d'éclosion prévue (" + dateFinPrevue + ")");
+        }
+
+        if (eclosion.getEclosoir() == null) {
+            throw new ConflictException("Cette éclosion n'est associée à aucun éclosoir");
+        }
+        Eclosoir eclosoir = eclosoirRepository
+                .findByIdForUpdate(eclosion.getEclosoir().getId())
+                .orElseThrow(() -> new ResourceNotFoundException("Eclosoir non trouvé"));
+
+        if (eclosoir.getStatut() != StatutEclosoir.EN_ECLOSION) {
+            throw new ConflictException("L'éclosoir n'est pas en éclosion (statut : "
+                    + eclosoir.getStatut() + ")");
+        }
+
+        Incubation incubation = eclosion.getIncubation();
+        if (incubation == null || incubation.getQuantiteOeufPlacee() == null) {
+            throw new ConflictException(
+                    "L'incubation associée n'a pas de quantité d'œufs définie");
+        }
+        if (dto.getNombrePoussin() > incubation.getQuantiteOeufPlacee()) {
+            throw new BusinessException("Le nombre de poussins (" + dto.getNombrePoussin()
+                    + ") ne peut pas dépasser le nombre d'œufs placés dans l'incubation ("
+                    + incubation.getQuantiteOeufPlacee() + ")");
+        }
+
+        eclosion.setNombrePoussin(dto.getNombrePoussin());
+        eclosion.setDateCollecte(aujourdhui);
+
+        eclosoir.setStatut(StatutEclosoir.EN_NETTOYAGE);
+        eclosoirRepository.save(eclosoir);
 
         return convertirEnResponse(eclosionRepository.save(eclosion));
     }
@@ -120,7 +188,10 @@ public class EclosionService {
                 lot != null ? lot.getNumLot() : null,
                 incubation != null ? incubation.getId() : null,
                 eclosoir != null ? eclosoir.getId() : null,
-                eclosoir != null ? eclosoir.getNomEclosoir() : null
+                eclosoir != null ? eclosoir.getNomEclosoir() : null,
+                eclosion.getDateCollecte(),
+                eclosoir != null && eclosoir.getStatut() != null
+                        ? eclosoir.getStatut().name() : null
         );
     }
 }

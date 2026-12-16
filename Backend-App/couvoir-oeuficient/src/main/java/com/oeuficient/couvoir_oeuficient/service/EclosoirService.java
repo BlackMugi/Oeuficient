@@ -3,11 +3,13 @@ package com.oeuficient.couvoir_oeuficient.service;
 import java.util.List;
 
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import com.oeuficient.couvoir_oeuficient.dto.request.EclosoirRequest;
 import com.oeuficient.couvoir_oeuficient.dto.response.EclosoirResponse;
 import com.oeuficient.couvoir_oeuficient.entity.Eclosoir;
 import com.oeuficient.couvoir_oeuficient.entity.Section;
+import com.oeuficient.couvoir_oeuficient.entity.StatutEclosoir;
 import com.oeuficient.couvoir_oeuficient.exception.ConflictException;
 import com.oeuficient.couvoir_oeuficient.exception.ResourceNotFoundException;
 import com.oeuficient.couvoir_oeuficient.repository.EclosoirRepository;
@@ -18,11 +20,15 @@ public class EclosoirService {
 
     private final EclosoirRepository eclosoirRepository;
     private final SectionRepository sectionRepository;
+    private final AutorisationService autorisationService;
+
 
     public EclosoirService(EclosoirRepository eclosoirRepository,
-                           SectionRepository sectionRepository) {
+                           SectionRepository sectionRepository,
+                        AutorisationService autorisationService) {
         this.eclosoirRepository = eclosoirRepository;
         this.sectionRepository = sectionRepository;
+        this.autorisationService = autorisationService;
     }
 
     public EclosoirResponse creerEclosoir(EclosoirRequest dto) {
@@ -37,6 +43,8 @@ public class EclosoirService {
         Eclosoir eclosoir = new Eclosoir();
         eclosoir.setNomEclosoir(dto.getNomEclosoir());
         eclosoir.setSection(section);
+
+        eclosoir.setStatut(StatutEclosoir.DISPONIBLE);
 
         return convertirEnResponse(eclosoirRepository.save(eclosoir));
     }
@@ -55,5 +63,22 @@ public class EclosoirService {
                 section != null ? section.getId() : null,
                 section != null ? section.getNomSection() : null
         );
+    }
+
+    @Transactional
+    public EclosoirResponse terminerNettoyage(Integer id) {
+        autorisationService.exigerResponsableDeSection(
+                AutorisationService.SECTION_ECLOSOIR);
+
+        Eclosoir eclosoir = eclosoirRepository.findByIdForUpdate(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Eclosoir non trouvé"));
+
+        if (eclosoir.getStatut() != StatutEclosoir.EN_NETTOYAGE) {
+            throw new ConflictException("L'éclosoir n'est pas en nettoyage (statut : "
+                    + eclosoir.getStatut() + ")");
+        }
+
+        eclosoir.setStatut(StatutEclosoir.DISPONIBLE);
+        return convertirEnResponse(eclosoirRepository.save(eclosoir));
     }
 }

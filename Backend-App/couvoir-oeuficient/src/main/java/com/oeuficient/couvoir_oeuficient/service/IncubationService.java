@@ -9,6 +9,7 @@ import com.oeuficient.couvoir_oeuficient.dto.request.IncubationRequest;
 import com.oeuficient.couvoir_oeuficient.dto.response.IncubationResponse;
 import com.oeuficient.couvoir_oeuficient.dto.response.PageResponse;
 import com.oeuficient.couvoir_oeuficient.entity.Chariot;
+import com.oeuficient.couvoir_oeuficient.entity.Couvoir;
 import com.oeuficient.couvoir_oeuficient.entity.Espece;
 import com.oeuficient.couvoir_oeuficient.entity.Incubation;
 import com.oeuficient.couvoir_oeuficient.entity.Lot;
@@ -26,13 +27,16 @@ public class IncubationService {
     private final IncubationRepository incubationRepository;
     private final LotRepository lotRepository;
     private final ChariotRepository chariotRepository;
+    private final AutorisationService autorisationService;
 
     public IncubationService(IncubationRepository incubationRepository,
                              LotRepository lotRepository,
-                             ChariotRepository chariotRepository) {
+                             ChariotRepository chariotRepository,
+                            AutorisationService autorisationService) {
         this.incubationRepository = incubationRepository;
         this.lotRepository = lotRepository;
         this.chariotRepository = chariotRepository;
+         this.autorisationService = autorisationService;
     }
 
     public PageResponse<IncubationResponse> getAllIncubations(int page, int size) {
@@ -44,18 +48,34 @@ public class IncubationService {
 
     @Transactional
     public IncubationResponse creerIncubation(IncubationRequest dto) {
-        Lot lot = lotRepository.findById(dto.getLotId())
+
+        autorisationService.exigerResponsableDeSection(
+                AutorisationService.SECTION_COUVOIR);
+
+        // Verrous pessimistes (lot puis chariot) : pas de double décrément de stock
+        // ni de double occupation d'un chariot en cas de requêtes simultanées
+        Lot lot = lotRepository.findByIdForUpdate(dto.getLotId())
                 .orElseThrow(() -> new ResourceNotFoundException("Lot non trouvé"));
 
-        Chariot chariot = chariotRepository.findById(dto.getChariotId())
+        Chariot chariot = chariotRepository.findByIdForUpdate(dto.getChariotId())
                 .orElseThrow(() -> new ResourceNotFoundException("Chariot non trouvé"));
 
-        // Vérifier la disponibilité du stock
+        // Couvoir en maintenance : aucune nouvelle incubation
+        Couvoir couvoir = chariot.getCouvoir();
+        if (couvoir != null && couvoir.isEnMaintenance()) {
+            throw new ConflictException("Le couvoir « " + couvoir.getNomCouvoir()
+                    + " » est en maintenance : aucune incubation ne peut y démarrer");
+        }
+
+        // Chariot déjà utilisé par une incubation active
+        if (incubationRepository.countActivesByChariotId(chariot.getId()) > 0) {
+            throw new ConflictException("Ce chariot est déjà utilisé par une incubation active");
+        }
+
         if (lot.getQuantiteOeuf() == null || lot.getQuantiteOeuf() < 0) {
             throw new ConflictException("Stock du lot invalide");
         }
 
-        // Vérifier la quantité placée
         if (dto.getQuantiteOeufPlacee() == null
                 || dto.getQuantiteOeufPlacee() <= 0) {
             throw new BusinessException("La quantité doit être supérieure à 0");
@@ -65,13 +85,13 @@ public class IncubationService {
             throw new BusinessException("Quantité supérieure au stock du lot");
         }
 
-        // Vérifier la capacité du chariot
-        if (chariot.getCapaciteMaxOeuf() == null
-                || dto.getQuantiteOeufPlacee() > chariot.getCapaciteMaxOeuf()) {
+        // Capacité : plafonnée à 4 928 œufs (88 x 14 x 4)
+        Integer capacite = chariot.getCapaciteMaxOeuf();
+        if (capacite == null
+                || dto.getQuantiteOeufPlacee() > Math.min(capacite, Chariot.CAPACITE_MAX_OEUFS)) {
             throw new BusinessException("Dépasse la capacité du chariot");
         }
 
-        // Calcul de la date de fin d'incubation selon l'espèce
         Espece espece = lot.getEspece();
         if (espece == null || espece.getDureeIncubation() == null) {
             throw new ConflictException(
@@ -83,13 +103,13 @@ public class IncubationService {
 
         Incubation incubation = new Incubation();
         incubation.setQuantiteOeufPlacee(dto.getQuantiteOeufPlacee());
-        incubation.setStatut(dto.getStatut());
+        incubation.setStatut(Incubation.STATUT_EN_COURS); // décidé par le backend
         incubation.setDateDebutIncubation(dto.getDateDebutIncubation());
         incubation.setDateFinIncubation(dateFin);
         incubation.setLot(lot);
         incubation.setChariot(chariot);
 
-        // Déduire les œufs du stock du lot
+        // Le reliquat reste en stock dans le lot
         lot.setQuantiteOeuf(lot.getQuantiteOeuf() - dto.getQuantiteOeufPlacee());
         lotRepository.save(lot);
 
