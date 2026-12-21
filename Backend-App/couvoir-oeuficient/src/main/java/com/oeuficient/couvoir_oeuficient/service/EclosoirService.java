@@ -61,7 +61,8 @@ public class EclosoirService {
                 eclosoir.getId(),
                 eclosoir.getNomEclosoir(),
                 section != null ? section.getId() : null,
-                section != null ? section.getNomSection() : null
+                section != null ? section.getNomSection() : null,
+                eclosoir.getStatut() != null ? eclosoir.getStatut().name() : null
         );
     }
 

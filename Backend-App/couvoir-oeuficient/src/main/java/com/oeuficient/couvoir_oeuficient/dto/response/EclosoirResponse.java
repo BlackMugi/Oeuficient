@@ -8,7 +8,8 @@ import lombok.Getter;
 public class EclosoirResponse {
     private Integer id;
     private String nomEclosoir;
-
     private Integer sectionId;
     private String sectionNom;
+    private String statut;   // DISPONIBLE | EN_ECLOSION | EN_NETTOYAGE
+
 }
