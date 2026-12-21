@@ -15,9 +15,6 @@ public class IncubationRequest {
     @Min(value = 1, message = "La quantité doit être supérieure à 0")
     private Integer quantiteOeufPlacee;
 
-    @NotNull(message = "Le statut est obligatoire")
-    private String statut;
-
     @NotNull(message = "La date de début est obligatoire")
     private LocalDate dateDebutIncubation;
 
