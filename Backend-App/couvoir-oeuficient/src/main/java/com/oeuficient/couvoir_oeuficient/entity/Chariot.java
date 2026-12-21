@@ -28,7 +28,6 @@ public class Chariot {
     private Integer id;
     private String nomChariot;
     private Integer capaciteMaxOeuf;
-    private String statut;
 
     //Relation entre Chariot et Couvoir
     @ManyToOne
