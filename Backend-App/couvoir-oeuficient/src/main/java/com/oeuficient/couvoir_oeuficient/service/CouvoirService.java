@@ -20,33 +20,44 @@ public class CouvoirService {
 
     private final CouvoirRepository couvoirRepository;
     private final SectionRepository sectionRepository;
+    private final AutorisationService autorisationService;
 
     public CouvoirService(CouvoirRepository couvoirRepository,
-                          SectionRepository sectionRepository) {
+                          SectionRepository sectionRepository,
+                          AutorisationService autorisationService) {
         this.couvoirRepository = couvoirRepository;
         this.sectionRepository = sectionRepository;
+        this.autorisationService = autorisationService;
     }
 
     public CouvoirResponse creerCouvoir(CouvoirRequest dto) {
-
         if (couvoirRepository.existsByNomCouvoir(dto.getNomCouvoir())) {
             throw new ConflictException("Ce couvoir existe déjà");
         }
-
         Section section = sectionRepository.findById(dto.getSectionId())
                 .orElseThrow(() -> new ResourceNotFoundException("Section non trouvée"));
-
         Couvoir couvoir = new Couvoir();
         couvoir.setNomCouvoir(dto.getNomCouvoir());
         couvoir.setSection(section);
-
         return convertirEnResponse(couvoirRepository.save(couvoir));
     }
 
     public List<CouvoirResponse> getAllCouvoirs() {
-        return couvoirRepository.findAll().stream()
-                .map(this::convertirEnResponse)
-                .toList();
+        return couvoirRepository.findAll().stream().map(this::convertirEnResponse).toList();
+    }
+
+    /**
+     * Maintenance : ADMIN ou RESPONSABLE de la section COUVOIR.
+     * Les incubations en cours ne sont ni supprimées ni modifiées ; seule la création
+     * de nouvelles incubations est bloquée (voir IncubationService).
+     */
+    @Transactional
+    public CouvoirResponse changerMaintenance(Integer id, CouvoirMaintenanceRequest dto) {
+        autorisationService.exigerResponsableDeSection(AutorisationService.SECTION_COUVOIR);
+        Couvoir couvoir = couvoirRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Couvoir non trouvé"));
+        couvoir.setEnMaintenance(dto.getEnMaintenance());
+        return convertirEnResponse(couvoirRepository.save(couvoir));
     }
 
     private CouvoirResponse convertirEnResponse(Couvoir couvoir) {
@@ -55,15 +66,8 @@ public class CouvoirService {
                 couvoir.getId(),
                 couvoir.getNomCouvoir(),
                 section != null ? section.getId() : null,
-                section != null ? section.getNomSection() : null
+                section != null ? section.getNomSection() : null,
+                couvoir.isEnMaintenance()
         );
-    }
-
-    @Transactional
-    public CouvoirResponse changerMaintenance(Integer id, CouvoirMaintenanceRequest dto) {
-        Couvoir couvoir = couvoirRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Couvoir non trouvé"));
-        couvoir.setEnMaintenance(dto.getEnMaintenance());
-        return convertirEnResponse(couvoirRepository.save(couvoir));
     }
 }

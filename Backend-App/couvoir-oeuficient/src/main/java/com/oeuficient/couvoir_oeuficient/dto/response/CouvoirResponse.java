@@ -8,7 +8,7 @@ import lombok.Getter;
 public class CouvoirResponse {
     private Integer id;
     private String nomCouvoir;
-
     private Integer sectionId;
     private String sectionNom;
+    private boolean enMaintenance;
 }
