@@ -50,67 +50,40 @@ public class SecurityConfig {
             }))
             .csrf(csrf -> csrf.disable())
             .authorizeHttpRequests(auth -> auth
-
                 // Routes publiques
-                .requestMatchers(
-                    "/api/auth/login",
-                    "/api/public/**"
-                ).permitAll()
+                .requestMatchers(HttpMethod.POST,"/api/auth/login").permitAll()
+
+                // RÈGLES SPÉCIFIQUES : toujours AVANT les règles générales (première correspondance gagnante).
+                // La section est vérifiée dans les services (AutorisationService).
+                .requestMatchers(HttpMethod.POST, "/api/eclosoirs/*/fin-nettoyage")
+                    .hasAnyRole("ADMIN", "RESPONSABLE")
+                .requestMatchers(HttpMethod.PATCH, "/api/couvoirs/*/maintenance")
+                    .hasAnyRole("ADMIN", "RESPONSABLE")
 
                 // Administration : utilisateurs, rôles et sections
-                .requestMatchers(
-                    "/api/users/**",
-                    "/api/roles/**",
-                    "/api/sections/**"
-                ).hasRole("ADMIN")
+                .requestMatchers("/api/users/**", "/api/roles/**", "/api/sections/**")
+                    .hasRole("ADMIN")
 
                 // Annonces : lecture pour les connectés, gestion par ADMIN
-                .requestMatchers(
-                    HttpMethod.GET, "/api/annonces/**"
-                ).authenticated()
-                .requestMatchers(
-                    "/api/annonces/**"
-                ).hasRole("ADMIN")
+                .requestMatchers(HttpMethod.GET, "/api/annonces/**").authenticated()
+                .requestMatchers("/api/annonces/**").hasRole("ADMIN")
 
-                // Référentiels : lecture pour les connectés,
-                // création et modification réservées à ADMIN
+                // Référentiels : lecture pour les connectés, écriture ADMIN
+                .requestMatchers(HttpMethod.GET,
+                    "/api/chariots/**", "/api/couvoirs/**", "/api/eclosoirs/**",
+                    "/api/especes/**", "/api/lots/**").authenticated()
                 .requestMatchers(
-                    HttpMethod.GET,
-                    "/api/chariots/**",
-                    "/api/couvoirs/**",
-                    "/api/eclosoirs/**",
-                    "/api/especes/**",
-                    "/api/lots/**"
-                ).authenticated()
-                .requestMatchers(
-                    "/api/chariots/**",
-                    "/api/couvoirs/**",
-                    "/api/eclosoirs/**",
-                    "/api/especes/**",
-                    "/api/lots/**"
-                ).hasRole("ADMIN")
+                    "/api/chariots/**", "/api/couvoirs/**", "/api/eclosoirs/**",
+                    "/api/especes/**", "/api/lots/**").hasRole("ADMIN")
 
-                // Incubations et éclosions :
-                // lecture pour les connectés
-                .requestMatchers(
-                    HttpMethod.GET,
-                    "/api/incubations/**",
-                    "/api/eclosions/**"
-                ).authenticated()
+                // Incubations et éclosions : lecture connectés ; écriture ADMIN/RESPONSABLE
+                // (section contrôlée dans les services)
+                .requestMatchers(HttpMethod.GET, "/api/incubations/**", "/api/eclosions/**")
+                    .authenticated()
+                .requestMatchers("/api/incubations/**", "/api/eclosions/**")
+                    .hasAnyRole("ADMIN", "RESPONSABLE")
 
-                // Écriture autorisée à ADMIN et RESPONSABLE.
-                // Le contrôle de la section sera réalisé dans les services.
-                .requestMatchers(
-                    "/api/incubations/**",
-                    "/api/eclosions/**"
-                ).hasAnyRole("ADMIN", "RESPONSABLE")
-
-                // Fin de nettoyage : ADMIN et RESPONSABLE (section vérifiée dans le service)
-                .requestMatchers(HttpMethod.POST, "/api/eclosoirs/*/fin-nettoyage")
-                .hasAnyRole("ADMIN", "RESPONSABLE")
-
-                // Toute autre route exige une authentification
-                .anyRequest().authenticated()
+                .anyRequest().denyAll()
             )
             .sessionManagement(session ->
                 session.sessionCreationPolicy(
