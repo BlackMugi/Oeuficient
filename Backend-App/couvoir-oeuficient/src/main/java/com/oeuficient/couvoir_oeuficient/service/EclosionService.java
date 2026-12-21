@@ -44,66 +44,64 @@ public class EclosionService {
     /** Démarrage d'une éclosion : le nombre de poussins n'est connu qu'à la collecte. */
     @Transactional
     public EclosionResponse creerEclosion(EclosionRequest dto) {
+        autorisationService.exigerResponsableDeSection(AutorisationService.SECTION_ECLOSOIR);
 
-        autorisationService.exigerResponsableDeSection(
-                AutorisationService.SECTION_ECLOSOIR);
-
-        Incubation incubation = incubationRepository.findById(dto.getIncubationId())
+        // Verrou : deux transferts simultanés de la même incubation sont impossibles
+        Incubation incubation = incubationRepository.findByIdForUpdate(dto.getIncubationId())
                 .orElseThrow(() -> new ResourceNotFoundException("Incubation non trouvée"));
 
-        // Une incubation = une seule éclosion (relation OneToOne)
         if (eclosionRepository.existsByIncubationId(incubation.getId())) {
-            throw new ConflictException(
-                    "Une éclosion est déjà enregistrée pour cette incubation");
+            throw new ConflictException("Une éclosion est déjà enregistrée pour cette incubation");
+        }
+        if (!Incubation.STATUT_EN_COURS.equals(incubation.getStatut())) {
+            throw new ConflictException("L'incubation n'est pas en cours (statut : "
+                    + incubation.getStatut() + ")");
         }
 
         Lot lot = incubation.getLot();
         if (lot == null) {
             throw new ConflictException("Cette incubation n'est associée à aucun lot");
         }
-
         if (dto.getLotId() != null && !dto.getLotId().equals(lot.getId())) {
             throw new BusinessException("L'incubation sélectionnée n'appartient pas à ce lot");
         }
 
-        // Verrou pessimiste : deux démarrages simultanés ne peuvent pas prendre le même éclosoir
+        LocalDate debut = incubation.getDateFinIncubation();
+        if (debut == null) {
+            throw new ConflictException("L'incubation n'a pas de date de fin");
+        }
+        // Pas de transfert anticipé (aucune dérogation métier n'a été décidée)
+        if (LocalDate.now().isBefore(debut)) {
+            throw new ConflictException("Le transfert n'est pas possible avant la fin "
+                    + "d'incubation prévue (" + debut + ")");
+        }
+
+        Espece espece = lot.getEspece();
+        if (espece == null || espece.getDureeEclosion() == null) {
+            throw new ConflictException("Le lot n'a pas d'espèce ou de durée d'éclosion définie");
+        }
+
         Eclosoir eclosoir = eclosoirRepository.findByIdForUpdate(dto.getEclosoirId())
                 .orElseThrow(() -> new ResourceNotFoundException("Eclosoir non trouvé"));
-
         if (eclosoir.getStatut() != StatutEclosoir.DISPONIBLE) {
             throw new ConflictException("Cet éclosoir n'est pas disponible (statut : "
                     + eclosoir.getStatut() + ")");
         }
-
         if (eclosionRepository
                 .existsByEclosoirIdAndDateCollecteIsNullAndNombrePoussinIsNull(eclosoir.getId())) {
             throw new ConflictException("Une éclosion est déjà en cours dans cet éclosoir");
         }
 
-        Espece espece = lot.getEspece();
-        if (espece == null || espece.getDureeEclosion() == null) {
-            throw new ConflictException(
-                    "Le lot n'a pas d'espèce ou de durée d'éclosion définie");
-        }
-
-        // Début d'éclosion = fin de l'incubation ; fin = début + durée d'éclosion de l'espèce
-        LocalDate debut = incubation.getDateFinIncubation();
-        if (debut == null) {
-            throw new ConflictException("L'incubation n'a pas de date de fin");
-        }
-        LocalDate fin = debut.plusDays(espece.getDureeEclosion());
-
         Eclosion eclosion = new Eclosion();
         eclosion.setDateDebutEclosion(debut);
-        eclosion.setDateFinEclosion(fin);
+        eclosion.setDateFinEclosion(debut.plusDays(espece.getDureeEclosion()));
         eclosion.setLot(lot);
         eclosion.setIncubation(incubation);
         eclosion.setEclosoir(eclosoir);
 
-        // Les œufs quittent le chariot : l'incubation est terminée, le chariot se libère
+        // Les œufs quittent le chariot : incubation terminée => chariot libéré
         incubation.setStatut(Incubation.STATUT_TERMINEE);
         incubationRepository.save(incubation);
-
         eclosoir.setStatut(StatutEclosoir.EN_ECLOSION);
         eclosoirRepository.save(eclosoir);
 
@@ -175,10 +173,11 @@ public class EclosionService {
         );
     }
 
-    private EclosionResponse convertirEnResponse(Eclosion eclosion) {
+        private EclosionResponse convertirEnResponse(Eclosion eclosion) {
         Lot lot = eclosion.getLot();
         Incubation incubation = eclosion.getIncubation();
         Eclosoir eclosoir = eclosion.getEclosoir();
+        Espece espece = lot != null ? lot.getEspece() : null;
         return new EclosionResponse(
                 eclosion.getId(),
                 eclosion.getDateDebutEclosion(),
@@ -190,8 +189,9 @@ public class EclosionService {
                 eclosoir != null ? eclosoir.getId() : null,
                 eclosoir != null ? eclosoir.getNomEclosoir() : null,
                 eclosion.getDateCollecte(),
-                eclosoir != null && eclosoir.getStatut() != null
-                        ? eclosoir.getStatut().name() : null
+                eclosoir != null && eclosoir.getStatut() != null ? eclosoir.getStatut().name() : null,
+                incubation != null ? incubation.getQuantiteOeufPlacee() : null,
+                espece != null ? espece.getNomEspece() : null
         );
     }
 }

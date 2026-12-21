@@ -20,4 +20,6 @@ public class EclosionResponse {
     private String eclosoirNom;
     private LocalDate dateCollecte;
     private String eclosoirStatut;
+    private Integer quantiteOeufPlacee;
+    private String especeNom;
 }
