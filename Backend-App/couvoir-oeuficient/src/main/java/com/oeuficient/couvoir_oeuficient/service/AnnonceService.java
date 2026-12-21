@@ -10,6 +10,7 @@ import com.oeuficient.couvoir_oeuficient.dto.response.AnnonceResponse;
 import com.oeuficient.couvoir_oeuficient.dto.response.PageResponse;
 import com.oeuficient.couvoir_oeuficient.entity.Annonce;
 import com.oeuficient.couvoir_oeuficient.entity.User;
+import com.oeuficient.couvoir_oeuficient.exception.ResourceNotFoundException;
 import com.oeuficient.couvoir_oeuficient.repository.AnnonceRepository;
 import com.oeuficient.couvoir_oeuficient.repository.UserRepository;
 import com.oeuficient.couvoir_oeuficient.util.PageUtils;
@@ -30,7 +31,7 @@ public class AnnonceService {
     public AnnonceResponse creerAnnonce(AnnonceRequest request) {
 
         User user = userRepository.findById(request.getUserId())
-                .orElseThrow(() -> new RuntimeException("Utilisateur non trouvé"));
+                .orElseThrow(() -> new ResourceNotFoundException("Utilisateur non trouvé"));
 
         Annonce annonce = new Annonce();
         annonce.setType(request.getType());

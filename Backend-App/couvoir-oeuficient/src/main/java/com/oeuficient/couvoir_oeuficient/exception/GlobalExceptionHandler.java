@@ -5,6 +5,7 @@ import java.util.Map;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.dao.ConcurrencyFailureException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -17,7 +18,6 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
-
 import com.oeuficient.couvoir_oeuficient.dto.response.ApiError;
 
 import jakarta.servlet.http.HttpServletRequest;
@@ -51,6 +51,16 @@ public class GlobalExceptionHandler {
         return build(HttpStatus.CONFLICT,
                 "Opération impossible : conflit avec des données existantes",
                 request, null);
+    }
+
+    // 409 : conflit de verrou / accès concurrent
+    @ExceptionHandler(ConcurrencyFailureException.class)
+    public ResponseEntity<ApiError> handleConcurrency(
+            ConcurrencyFailureException ex, HttpServletRequest request) {
+        log.warn("Conflit de concurrence sur {} {}",
+                request.getMethod(), request.getRequestURI(), ex);
+        return build(HttpStatus.CONFLICT,
+                "Opération concurrente en cours, veuillez réessayer", request, null);
     }
 
     // 400 : règle métier non respectée

@@ -6,6 +6,8 @@ import com.oeuficient.couvoir_oeuficient.entity.User;
 import com.oeuficient.couvoir_oeuficient.repository.UserRepository;
 import com.oeuficient.couvoir_oeuficient.service.JwtService;
 
+import jakarta.validation.Valid;
+
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -28,7 +30,7 @@ public class AuthController {
     
 
     @PostMapping("/login")
-    public AuthResponseDTO login(@RequestBody LoginRequest loginRequest) {
+    public AuthResponseDTO login(@Valid @RequestBody LoginRequest loginRequest) {
         Authentication authentication = authenticationManager.authenticate(
             new UsernamePasswordAuthenticationToken(
                 loginRequest.getEmail(),
