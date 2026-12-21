@@ -13,10 +13,12 @@ public class IncubationResponse {
     private String statut;
     private LocalDate dateDebutIncubation;
     private LocalDate dateFinIncubation;
-
     private Integer lotId;
     private Integer numLot;
-
     private Integer chariotId;
     private String chariotNom;
+    private Integer couvoirId;
+    private String couvoirNom;
+    private Integer especeId;
+    private String especeNom;
 }

@@ -86,10 +86,9 @@ public class IncubationService {
         }
 
         // Capacité : plafonnée à 4 928 œufs (88 x 14 x 4)
-        Integer capacite = chariot.getCapaciteMaxOeuf();
-        if (capacite == null
-                || dto.getQuantiteOeufPlacee() > Math.min(capacite, Chariot.CAPACITE_MAX_OEUFS)) {
-            throw new BusinessException("Dépasse la capacité du chariot");
+        if (dto.getQuantiteOeufPlacee() > Chariot.CAPACITE_MAX_OEUFS) {
+            throw new BusinessException("Dépasse la capacité du chariot ("
+                    + Chariot.CAPACITE_MAX_OEUFS + " œufs maximum)");
         }
 
         Espece espece = lot.getEspece();
@@ -116,9 +115,11 @@ public class IncubationService {
         return convertirEnResponse(incubationRepository.save(incubation));
     }
 
-    private IncubationResponse convertirEnResponse(Incubation incubation) {
+       private IncubationResponse convertirEnResponse(Incubation incubation) {
         Lot lot = incubation.getLot();
         Chariot chariot = incubation.getChariot();
+        Couvoir couvoir = chariot != null ? chariot.getCouvoir() : null;
+        Espece espece = lot != null ? lot.getEspece() : null;
         return new IncubationResponse(
                 incubation.getId(),
                 incubation.getQuantiteOeufPlacee(),
@@ -128,7 +129,11 @@ public class IncubationService {
                 lot != null ? lot.getId() : null,
                 lot != null ? lot.getNumLot() : null,
                 chariot != null ? chariot.getId() : null,
-                chariot != null ? chariot.getNomChariot() : null
+                chariot != null ? chariot.getNomChariot() : null,
+                couvoir != null ? couvoir.getId() : null,
+                couvoir != null ? couvoir.getNomCouvoir() : null,
+                espece != null ? espece.getId() : null,
+                espece != null ? espece.getNomEspece() : null
         );
     }
 }
